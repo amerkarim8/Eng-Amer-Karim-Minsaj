@@ -47,7 +47,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
   <h1>منسج</h1>
   <p class="lead">منسج خشب في أوضة هادية بالليل. اسحب المكوك بإيدك من ناحية للناحية التانية — كل سحبة كاملة بتنسج سطر، والنقشة بتكبر سطر ورا سطر. Esc يطفي النور ويولّعه.</p>
   <div class="stage">
-    <canvas id="scene"></canvas>
+    <canvas id="loom"></canvas>
     <div class="hud"><span>السطور: <b id="hudRows">0</b></span><span>من <b id="hudMax">0</b></span><span>آخر لون: <b id="hudColor">—</b></span><span>النور: <b id="hudLamp">شغال</b></span></div>
   </div>
   <div class="btns"><button id="btnReset">ابدأ منسج جديد</button><button id="btnLamp">النور</button></div>
@@ -60,7 +60,7 @@ footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:
 <script>
 window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message));});
 (function(){
-var cv=document.getElementById("scene"),S=cv.getContext("2d");
+var cv=document.getElementById("loom"),S=cv.getContext("2d");
 var W=900,H=540;cv.width=W;cv.height=H;
 var MAXROWS=18, WARPS=34;
 var rows=[], lampOn=true, dragging=false, dragStartX=0, shuttleX=0, shuttleSide=-1;
