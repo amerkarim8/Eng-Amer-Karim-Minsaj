@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eng Amer Karim — منسج | منسج في أوضة بالليل</title>
+<style>
+:root{--bg:#0d0a08;--ink:#f2e7d5;--mut:#b7a58c;--acc:#d8a35a;--line:#2a211a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+header{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:rgba(13,10,8,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{font-weight:700;letter-spacing:.3px}
+.brand small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;padding:6px 11px;border-radius:999px;border:1px solid transparent}
+nav a:hover{border-color:var(--acc);color:var(--acc)}
+main{max-width:1080px;margin:0 auto;padding:18px}
+section{margin:26px 0}
+h1{font-size:clamp(26px,5vw,42px);margin:8px 0 6px}
+h2{font-size:20px;margin:0 0 10px;color:var(--acc)}
+p.lead{color:var(--mut);margin:0 0 14px;max-width:60ch}
+.stage{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#120d0a}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.hud{position:absolute;inset-inline:0;bottom:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:8px}
+.hud span{background:rgba(18,13,10,.86);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--mut)}
+.hud b{color:var(--ink)}
+.pattern{display:grid;gap:3px;grid-template-columns:repeat(12,1fr);max-width:520px}
+.pattern i{display:block;aspect-ratio:1;border-radius:3px;background:#241b14}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.log li{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:14px;color:var(--mut)}
+.log li b{color:var(--ink)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:999px;padding:8px 16px;border:1px solid var(--acc);background:transparent;color:var(--acc)}
+button:hover{background:var(--acc);color:#1a1208}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:18px;text-align:center}
+.about{color:var(--mut);max-width:65ch}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Eng Amer Karim<small>منسج — أوضة بالليل</small></div>
+  <nav><a href="#scene">المنسج</a><a href="#pattern">الباترون</a><a href="#log">السجل</a><a href="#about">عن الموقع</a></nav>
+</header>
+<main>
+<section id="scene">
+  <h1>منسج</h1>
+  <p class="lead">منسج خشب في أوضة هادية بالليل. اسحب المكوك بإيدك من ناحية للناحية التانية — كل سحبة كاملة بتنسج سطر، والنقشة بتكبر سطر ورا سطر. Esc يطفي النور ويولّعه.</p>
+  <div class="stage">
+    <canvas id="scene"></canvas>
+    <div class="hud"><span>السطور: <b id="hudRows">0</b></span><span>من <b id="hudMax">0</b></span><span>آخر لون: <b id="hudColor">—</b></span><span>النور: <b id="hudLamp">شغال</b></span></div>
+  </div>
+  <div class="btns"><button id="btnReset">ابدأ منسج جديد</button><button id="btnLamp">النور</button></div>
+</section>
+<section id="pattern"><h2>الباترون</h2><p class="lead">كل مربع هنا سطر اتنسج فعلاً، بلونه.</p><div class="pattern" id="pattern"></div></section>
+<section id="log"><h2>السجل</h2><ul class="log" id="log"></ul></section>
+<section id="about"><h2>عن الموقع</h2><p class="about">المنسج ده بيتبني بالموس. مفيش لعبة هنا، فيه حاجة بتتعمل ببطء: خيط بيعدّي، سطر بيقفل، والنقشة بتظهر بعد ما تكون خلصت. كل الأرقام اللي في السجل بتتحسب من عدد السطور اللي اتنسجت فعلاً في المشهد — مش من حركة الموس وخلاص.</p></section>
+</main>
+<footer>Eng Amer Karim — صُنع بالليل</footer>
+<script>
+window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message));});
+(function(){
+var cv=document.getElementById("scene"),S=cv.getContext("2d");
+var W=900,H=540;cv.width=W;cv.height=H;
+var MAXROWS=18, WARPS=34;
+var rows=[], lampOn=true, dragging=false, dragStartX=0, shuttleX=0, shuttleSide=-1;
+var PALETTE=["#b4614a","#c9a15a","#6f7f5c","#8a5a72","#5f7d92","#a8763e"];
+function rowColor(i){ return PALETTE[(i*3+Math.floor(i/4))%PALETTE.length]; }
+
+/* loom geometry */
+var LX=W*0.22, RX=W*0.86, TOP=H*0.16, BOT=H*0.76;
+
+function drawScene(){
+  /* wall */
+  var wg=S.createLinearGradient(0,0,0,H);
+  wg.addColorStop(0,"#241a12");wg.addColorStop(0.62,"#1b1310");wg.addColorStop(1,"#120c09");
+  S.fillStyle=wg;S.fillRect(0,0,W,H);
+  S.strokeStyle="rgba(255,220,170,.035)";S.lineWidth=2;
+  for(var i=0;i<26;i++){var x=i*W/26;S.beginPath();S.moveTo(x,0);S.lineTo(x,H*0.7);S.stroke();}
+  /* floor */
+  var fg=S.createLinearGradient(0,H*0.7,0,H);
+  fg.addColorStop(0,"#2a1c12");fg.addColorStop(1,"#0d0806");
+  S.fillStyle=fg;S.fillRect(0,H*0.7,W,H*0.3);
+  S.strokeStyle="rgba(255,210,150,.05)";S.lineWidth=1.5;
+  for(var f=0;f<9;f++){var y=H*0.72+f*(H*0.03);S.beginPath();S.moveTo(0,y);S.lineTo(W,y);S.stroke();}
+  /* window with moon */
+  var wx=W*0.03,wy=H*0.10,ww=W*0.15,wh=H*0.30;
+  S.fillStyle="#0e1a2e";S.fillRect(wx,wy,ww,wh);
+  var mg=S.createRadialGradient(wx+ww*0.65,wy+wh*0.3,4,wx+ww*0.65,wy+wh*0.3,ww*0.5);
+  mg.addColorStop(0,"#f6f2df");mg.addColorStop(1,"rgba(246,242,223,0)");
+  S.fillStyle=mg;S.beginPath();S.arc(wx+ww*0.65,wy+wh*0.3,ww*0.20,0,6.284);S.fill();
+  S.fillStyle="#fbf7e6";S.beginPath();S.arc(wx+ww*0.65,wy+wh*0.3,ww*0.11,0,6.284);S.fill();
+  S.strokeStyle="#3a2a1c";S.lineWidth=6;S.strokeRect(wx,wy,ww,wh);
+  S.beginPath();S.moveTo(wx+ww/2,wy);S.lineTo(wx+ww/2,wy+wh);S.moveTo(wx,wy+wh/2);S.lineTo(wx+ww,wy+wh/2);S.lineWidth=4;S.stroke();
+  /* light pool from window on floor */
+  S.fillStyle="rgba(200,215,255,.05)";
+  S.beginPath();S.moveTo(wx,wy+wh);S.lineTo(wx+ww,wy+wh);S.lineTo(wx+ww*1.6,H);S.lineTo(wx-ww*0.3,H);S.closePath();S.fill();
+
+  /* hanging lamp */
+  var lampX=W*0.90, lampY=H*0.10;
+  S.strokeStyle="#2c211a";S.lineWidth=3;S.beginPath();S.moveTo(lampX,0);S.lineTo(lampX,lampY);S.stroke();
+  S.fillStyle="#3a2b1f";S.beginPath();S.moveTo(lampX-34,lampY+26);S.lineTo(lampX+34,lampY+26);S.lineTo(lampX+18,lampY);S.lineTo(lampX-18,lampY);S.closePath();S.fill();
+  if(lampOn){
+    var lg=S.createRadialGradient(lampX,lampY+30,6,lampX,lampY+30,W*0.42);
+    lg.addColorStop(0,"rgba(255,206,130,.30)");lg.addColorStop(0.45,"rgba(255,190,110,.10)");lg.addColorStop(1,"rgba(255,190,110,0)");
+    S.fillStyle=lg;S.beginPath();S.moveTo(lampX-18,lampY+26);S.lineTo(lampX+18,lampY+26);S.lineTo(lampX+W*0.30,H);S.lineTo(lampX-W*0.30,H);S.closePath();S.fill();
+    S.fillStyle="#ffd79a";S.beginPath();S.ellipse(lampX,lampY+28,16,7,0,0,6.284);S.fill();
+  }
+
+  /* shadow of the loom on the floor */
+  S.fillStyle="rgba(0,0,0,.45)";
+  S.beginPath();S.ellipse((LX+RX)/2,BOT+18,(RX-LX)*0.62,16,0,0,6.284);S.fill();
+
+  /* loom frame */
+  var wood=S.createLinearGradient(LX,0,RX,0);
+  wood.addColorStop(0,"#7d5732");wood.addColorStop(0.5,"#5b3c20");wood.addColorStop(1,"#3a2512");
+  S.fillStyle=wood;
+  S.fillRect(LX-14,TOP-26,16,BOT-TOP+70);          /* left post */
+  S.fillRect(RX-2,TOP-26,16,BOT-TOP+70);           /* right post */
+  S.fillRect(LX-18,TOP-26,RX-LX+36,18);            /* top beam */
+  S.fillRect(LX-18,BOT+8,RX-LX+36,20);             /* bottom beam */
+  S.strokeStyle="rgba(20,12,6,.6)";S.lineWidth=2;S.strokeRect(LX-18,TOP-26,RX-LX+36,18);
+
+  /* warp threads */
+  S.strokeStyle="rgba(238,226,205,.42)";S.lineWidth=1;
+  for(var w=0;w<WARPS;w++){
+    var x=LX+8+(w/(WARPS-1))*(RX-LX-16);
+    S.beginPath();S.moveTo(x,TOP-6);S.lineTo(x,BOT+6);S.stroke();
+  }
+  /* woven rows, growing upward from the bottom beam */
+  var rowH=(BOT-TOP)/MAXROWS;
+  for(var r=0;r<rows.length;r++){
+    var y=BOT-(r+1)*rowH;
+    S.fillStyle=rows[r];
+    S.fillRect(LX+6,y,RX-LX-12,rowH*0.92);
+    /* thread texture */
+    S.strokeStyle="rgba(0,0,0,.16)";S.lineWidth=1;
+    for(var t=0;t<5;t++){var yy=y+rowH*0.16*t+2;S.beginPath();S.moveTo(LX+6,yy);S.lineTo(RX-6,yy);S.stroke();}
+    S.strokeStyle="rgba(255,255,255,.12)";
+    S.beginPath();S.moveTo(LX+6,y+1);S.lineTo(RX-6,y+1);S.stroke();
+  }
+  /* weft beam highlight */
+  S.strokeStyle="rgba(255,236,200,.20)";S.lineWidth=3;
+  S.beginPath();S.moveTo(LX+4,BOT+2);S.lineTo(RX-4,BOT+2);S.stroke();
+
+  /* shuttle */
+  var sy=BOT-(rows.length+0.5)*rowH;
+  var sx=shuttleSide<0?LX+18:RX-18;
+  if(dragging) sx=shuttleX;
+  S.fillStyle="#c08a4e";
+  S.beginPath();S.moveTo(sx-34,sy);S.lineTo(sx-20,sy-9);S.lineTo(sx+20,sy-9);S.lineTo(sx+34,sy);S.lineTo(sx+20,sy+9);S.lineTo(sx-20,sy+9);S.closePath();S.fill();
+  S.strokeStyle="rgba(40,24,10,.7)";S.lineWidth=1.6;S.stroke();
+  S.fillStyle="#8c5a2a";S.fillRect(sx-14,sy-4,28,8);
+  S.strokeStyle=rows.length?rows[rows.length-1]:PALETTE[0];S.lineWidth=2;
+  S.beginPath();S.moveTo(sx+34,sy);S.lineTo(RX+16,sy);S.stroke();
+}
+
+function render(){
+  try{ drawScene(); }catch(e){ window.__errs.push("draw:"+e.message); }
+  document.getElementById("hudRows").textContent=rows.length;
+  document.getElementById("hudMax").textContent=MAXROWS;
+  document.getElementById("hudColor").textContent=rows.length?rows[rows.length-1]:"—";
+  document.getElementById("hudLamp").textContent=lampOn?"شغال":"مطفي";
+  var pat=document.getElementById("pattern");
+  if(pat.children.length!==MAXROWS){
+    pat.innerHTML="";
+    for(var i=0;i<MAXROWS;i++){pat.appendChild(document.createElement("i"));}
+  }
+  for(var k=0;k<MAXROWS;k++){
+    pat.children[k].style.background = k<rows.length ? rows[rows.length-1-k] : "#241b14";
+  }
+  var lg=document.getElementById("log");
+  lg.innerHTML="";
+  for(var j=rows.length-1;j>=0;j--){
+    var li=document.createElement("li");
+    var b=document.createElement("b");b.textContent="سطر "+(j+1);
+    var s=document.createElement("span");s.textContent=rows[j];
+    li.appendChild(b);li.appendChild(s);lg.appendChild(li);
+  }
+}
+
+var AC=null;
+function click(){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type="triangle";o.frequency.value=180+Math.random()*60;
+    g.gain.setValueAtTime(0.06,AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.18);
+    o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+0.19);
+  }catch(e){}
+}
+
+function addRow(){
+  if(rows.length>=MAXROWS) return;
+  rows.push(rowColor(rows.length));
+  click();
+  render();
+}
+
+function pos(e){
+  var r=cv.getBoundingClientRect();
+  var cx=(e.touches?e.touches[0].clientX:e.clientX);
+  return (cx-r.left)*(W/r.width);
+}
+cv.addEventListener("pointerdown",function(e){
+  dragging=true;dragStartX=pos(e);shuttleX=dragStartX;cv.setPointerCapture(e.pointerId);render();
+});
+cv.addEventListener("pointermove",function(e){
+  if(!dragging) return;
+  shuttleX=Math.max(LX+18,Math.min(RX-18,pos(e)));render();
+});
+cv.addEventListener("pointerup",function(e){
+  if(!dragging) return;
+  var endX=pos(e);dragging=false;
+  var span=Math.abs(endX-dragStartX), need=(RX-LX)*0.55;
+  if(span>=need){ addRow(); shuttleSide=endX<dragStartX?1:-1; } else { render(); }
+});
+cv.addEventListener("pointercancel",function(){dragging=false;render();});
+document.getElementById("btnReset").addEventListener("click",function(){rows=[];shuttleSide=-1;render();});
+document.getElementById("btnLamp").addEventListener("click",function(){lampOn=!lampOn;render();});
+window.addEventListener("keydown",function(e){ if(e.key==="Escape"){ lampOn=!lampOn; render(); } });
+window.addEventListener("resize",render);
+
+window.__minsaj={
+  state:function(){
+    return {rows:rows.length,hudRows:+document.getElementById("hudRows").textContent,
+      max:MAXROWS,hudMax:+document.getElementById("hudMax").textContent,
+      hudColor:document.getElementById("hudColor").textContent,
+      patternFilled:document.querySelectorAll("#pattern i:not([style*='36,27,20'])").length,
+      logRows:document.querySelectorAll("#log li").length,
+      warp:WARPS,lampOn:lampOn,hudLamp:document.getElementById("hudLamp").textContent,
+      colors:rows.slice()};
+  }
+};
+render();
+})();
+</script>
+</body>
+</html>
