@@ -88,8 +88,10 @@ function drawScene(){
   S.fillStyle="#0e1a2e";S.fillRect(wx,wy,ww,wh);
   var mg=S.createRadialGradient(wx+ww*0.65,wy+wh*0.3,4,wx+ww*0.65,wy+wh*0.3,ww*0.5);
   mg.addColorStop(0,"#f6f2df");mg.addColorStop(1,"rgba(246,242,223,0)");
-  S.fillStyle=mg;S.beginPath();S.arc(wx+ww*0.65,wy+wh*0.3,ww*0.20,0,6.284);S.fill();
-  S.fillStyle="#fbf7e6";S.beginPath();S.arc(wx+ww*0.65,wy+wh*0.3,ww*0.11,0,6.284);S.fill();
+  S.save();S.beginPath();S.rect(wx,wy,ww,wh);S.clip();
+  S.fillStyle=mg;S.beginPath();S.arc(wx+ww*0.66,wy+wh*0.28,ww*0.16,0,6.284);S.fill();
+  S.fillStyle="#fbf7e6";S.beginPath();S.arc(wx+ww*0.66,wy+wh*0.28,ww*0.085,0,6.284);S.fill();
+  S.restore();
   S.strokeStyle="#3a2a1c";S.lineWidth=6;S.strokeRect(wx,wy,ww,wh);
   S.beginPath();S.moveTo(wx+ww/2,wy);S.lineTo(wx+ww/2,wy+wh);S.moveTo(wx,wy+wh/2);S.lineTo(wx+ww,wy+wh/2);S.lineWidth=4;S.stroke();
   /* light pool from window on floor */
@@ -99,12 +101,16 @@ function drawScene(){
   /* hanging lamp */
   var lampX=W*0.90, lampY=H*0.10;
   S.strokeStyle="#2c211a";S.lineWidth=3;S.beginPath();S.moveTo(lampX,0);S.lineTo(lampX,lampY);S.stroke();
-  S.fillStyle="#3a2b1f";S.beginPath();S.moveTo(lampX-34,lampY+26);S.lineTo(lampX+34,lampY+26);S.lineTo(lampX+18,lampY);S.lineTo(lampX-18,lampY);S.closePath();S.fill();
+  var shg=S.createLinearGradient(lampX-52,0,lampX+52,0);
+  shg.addColorStop(0,"#241a12");shg.addColorStop(0.45,"#5a422c");shg.addColorStop(1,"#241a12");
+  S.fillStyle=shg;S.beginPath();S.moveTo(lampX-52,lampY+34);S.lineTo(lampX+52,lampY+34);S.lineTo(lampX+26,lampY-2);S.lineTo(lampX-26,lampY-2);S.closePath();S.fill();
+  S.strokeStyle="rgba(255,214,150,.35)";S.lineWidth=2;
+  S.beginPath();S.moveTo(lampX-52,lampY+34);S.lineTo(lampX+52,lampY+34);S.stroke();
   if(lampOn){
     var lg=S.createRadialGradient(lampX,lampY+30,6,lampX,lampY+30,W*0.42);
     lg.addColorStop(0,"rgba(255,206,130,.30)");lg.addColorStop(0.45,"rgba(255,190,110,.10)");lg.addColorStop(1,"rgba(255,190,110,0)");
     S.fillStyle=lg;S.beginPath();S.moveTo(lampX-18,lampY+26);S.lineTo(lampX+18,lampY+26);S.lineTo(lampX+W*0.30,H);S.lineTo(lampX-W*0.30,H);S.closePath();S.fill();
-    S.fillStyle="#ffd79a";S.beginPath();S.ellipse(lampX,lampY+28,16,7,0,0,6.284);S.fill();
+    S.fillStyle="#ffe7b8";S.beginPath();S.ellipse(lampX,lampY+33,22,8,0,0,6.284);S.fill();
   }
 
   /* shadow of the loom on the floor */
@@ -121,6 +127,19 @@ function drawScene(){
   S.fillRect(LX-18,BOT+8,RX-LX+36,20);             /* bottom beam */
   S.strokeStyle="rgba(20,12,6,.6)";S.lineWidth=2;S.strokeRect(LX-18,TOP-26,RX-LX+36,18);
 
+  /* yarn basket on the floor */
+  var bkx=RX+52, bky=BOT+34;
+  S.fillStyle="rgba(0,0,0,.4)";S.beginPath();S.ellipse(bkx,bky+46,54,12,0,0,6.284);S.fill();
+  S.fillStyle="#6b4a2a";S.beginPath();S.moveTo(bkx-46,bky);S.lineTo(bkx+46,bky);S.lineTo(bkx+34,bky+44);S.lineTo(bkx-34,bky+44);S.closePath();S.fill();
+  S.strokeStyle="rgba(255,225,180,.16)";S.lineWidth=1.4;
+  for(var b1=-2;b1<=2;b1++){S.beginPath();S.moveTo(bkx+b1*18,bky);S.lineTo(bkx+b1*13,bky+44);S.stroke();}
+  var yarns=["#b4614a","#c9a15a","#6f7f5c"];
+  for(var yb=0;yb<3;yb++){
+    S.fillStyle=yarns[yb];
+    S.beginPath();S.arc(bkx-26+yb*26,bky-6+ (yb===1?-8:0),15,0,6.284);S.fill();
+    S.strokeStyle="rgba(0,0,0,.25)";S.lineWidth=1;
+    S.beginPath();S.arc(bkx-26+yb*26,bky-6+(yb===1?-8:0),9,0.4,4.2);S.stroke();
+  }
   /* warp threads */
   S.strokeStyle="rgba(238,226,205,.42)";S.lineWidth=1;
   for(var w=0;w<WARPS;w++){
@@ -167,7 +186,9 @@ function render(){
     for(var i=0;i<MAXROWS;i++){pat.appendChild(document.createElement("i"));}
   }
   for(var k=0;k<MAXROWS;k++){
-    pat.children[k].style.background = k<rows.length ? rows[rows.length-1-k] : "#241b14";
+    var cell=pat.children[k];
+    if(k<rows.length){cell.style.background=rows[rows.length-1-k];cell.setAttribute("data-on","1");}
+    else{cell.style.background="#241b14";cell.removeAttribute("data-on");}
   }
   var lg=document.getElementById("log");
   lg.innerHTML="";
@@ -227,7 +248,7 @@ window.__minsaj={
     return {rows:rows.length,hudRows:+document.getElementById("hudRows").textContent,
       max:MAXROWS,hudMax:+document.getElementById("hudMax").textContent,
       hudColor:document.getElementById("hudColor").textContent,
-      patternFilled:document.querySelectorAll("#pattern i:not([style*='36,27,20'])").length,
+      patternFilled:document.querySelectorAll('#pattern i[data-on="1"]').length,
       logRows:document.querySelectorAll("#log li").length,
       warp:WARPS,lampOn:lampOn,hudLamp:document.getElementById("hudLamp").textContent,
       colors:rows.slice()};
